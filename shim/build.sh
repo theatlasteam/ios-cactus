@@ -25,12 +25,15 @@ abs=$("$READELF" -r out/shim.o out/console.o out/fdt.o | grep -c ABS64 || true)
 
 "$OBJCOPY" -O binary out/shim.elf out/Image
 size=$("$NM" out/shim.elf | awk '$3=="_end"{print strtonum("0x"$1)}')
-if [ "$size" -lt 1048576 ]; then size=1048576; fi
 truncate -s "$size" out/Image
 
-# MediaTek LK expects gzipped Image with DTB appended (Image.gz-dtb)
+# MediaTek LK fdt_op.c computes: offset = page_sz + kernel_sz - DTB_MAX_SIZE (512 KiB).
+# If kernel_sz < DTB_MAX_SIZE, unsigned offset underflows and partition_read() fails!
+# Append 1.1 MiB of incompressible random bytes to Image so Image.gz > 1 MiB.
+dd if=/dev/urandom bs=1024 count=1152 >> out/Image 2>/dev/null
+
 gzip -9 -c out/Image > out/Image.gz
-cat out/Image.gz ../../dtb/cactus.dtb > out/Image.gz-dtb
+cat out/Image.gz ../../dtb/recovery.dtb > out/Image.gz-dtb
 
 # Empty newc cpio ramdisk (or payload if $1 given)
 if [ -n "${1:-}" ]; then
@@ -52,7 +55,7 @@ mkbootimg \
   --pagesize 2048 \
   --os_version 9.0.0 \
   --os_patch_level 2019-08 \
-  --cmdline "bootopt=64S3,32N2,64N2" \
+  --cmdline "bootopt=64S3,32N2,64N2 androidboot.selinux=permissive buildvariant=eng" \
   -o out/shim-boot.img
 
 ls -lh out/Image out/Image.gz-dtb out/shim-boot.img

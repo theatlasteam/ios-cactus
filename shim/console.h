@@ -3,7 +3,7 @@
 
 #define FB_W		720
 #define FB_H		1440
-#define FB_STRIDE	2944	/* 736 pixels * 4 bytes (MT6765 32-pixel aligned stride) */
+#define FB_STRIDE	2880	/* 720 pixels * 4 bytes (LK splash pitch) */
 
 #define INDIGO		0xff1a237eU
 #define BLACK		0xff000000U
